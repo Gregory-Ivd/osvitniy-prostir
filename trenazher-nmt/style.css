@@ -1,0 +1,73 @@
+/* Тренажер НМТ — інтерфейс у стилі офіційного тестувальника: білий фон, червоний акцент, вкладки, панель завдань праворуч */
+:root{--red:#c8274b;--red-d:#a31d3b;--grey:#e4e6ea;--ink:#1d2433;--mut:#6b7280;--line:#d9dce1;--ok:#2e9e5b;--green:#d3f0c9;--blue:#d9f0f7}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Arial,"Segoe UI",sans-serif}
+button{font:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:16px;padding:8px 20px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:20}
+.top img{height:34px}
+.top .ttl{font-weight:700;color:var(--red)}
+.top .sp{flex:1}
+.top .who{font-size:.9rem;color:var(--mut)}
+.timer{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-variant-numeric:tabular-nums;font-weight:700;min-width:130px;justify-content:center}
+.timer.low{color:var(--red);border-color:var(--red)}
+.timer .eye{border:0;background:none;padding:0 2px;font-size:1rem}
+.tabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);background:#fff}
+.tab{border:0;background:none;padding:12px 14px;color:var(--mut);border-bottom:3px solid transparent;font-size:.95rem}
+.tab.on{color:var(--red);border-bottom-color:var(--red);font-weight:700}
+.subtabs{padding:10px 20px 0;display:flex;gap:6px;flex-wrap:wrap}
+.subtab{border:1px solid var(--line);background:#f6f7f9;padding:8px 16px;border-radius:6px 6px 0 0;font-weight:700}
+.subtab.on{background:var(--red);color:#fff;border-color:var(--red)}
+.cnt{font-weight:400;font-size:.8rem;opacity:.85}
+.wrap{display:flex;gap:20px;padding:16px 20px 90px;align-items:flex-start}
+.tasks{flex:1;min-width:0}
+.side{width:230px;position:sticky;top:112px;border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff}
+.side h4{margin:0 0 8px;text-align:center;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.num{border:0;border-radius:3px;padding:6px 0;background:var(--grey);color:#333;font-size:.85rem}
+.num.saved{background:var(--red);color:#fff}
+.legend{font-size:.75rem;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.card{border:1px solid var(--red);border-radius:6px;padding:14px 16px;margin-bottom:16px;background:#fff}
+.card h3{margin:0 0 6px;font-size:.95rem;font-weight:700}
+.q{margin:0 0 10px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:7px 8px;border-radius:4px;cursor:pointer}
+.opt:hover{background:#f6f7f9}
+.opt b{min-width:1.4em}
+.row-save{display:flex;align-items:center;gap:12px;margin-top:12px}
+.btn{border:0;border-radius:4px;padding:8px 18px;background:var(--red);color:#fff;font-weight:700}
+.btn:hover{background:var(--red-d)}
+.btn.ghost{background:#fff;color:var(--red);border:1px solid var(--red)}
+.btn.grey{background:#8b93a1}
+.saved-note{font-size:.85rem;color:var(--ok)}
+.numin{width:200px;padding:8px 10px;font-size:1rem;border:1px solid var(--line);border-radius:4px}
+.m-wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.m-left{flex:1;min-width:300px}
+.m-row{display:flex;align-items:stretch;gap:8px;margin-bottom:8px}
+.m-text{flex:1;background:var(--blue);padding:8px 10px;border-radius:4px}
+.m-arrow{align-self:center;color:var(--mut)}
+.m-slot,.m-pool{min-height:44px;border:2px dashed #9fd09b;background:#eaf8e6;border-radius:4px;padding:4px}
+.m-slot{width:240px}
+.m-pool{width:260px;min-height:120px}
+.chip{background:var(--green);border:1px solid #8fcf86;padding:6px 10px;border-radius:4px;margin:3px 0;cursor:grab;user-select:none}
+.chip.sel{outline:3px solid var(--red)}
+.footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 20px;display:flex;gap:12px;align-items:center;z-index:15}
+.footer .sp{flex:1}
+.center{max-width:720px;margin:40px auto;padding:0 20px}
+.panel{border:1px solid var(--line);border-radius:8px;padding:22px;background:#fff}
+.panel h1,.panel h2{margin-top:0}
+.field{margin:12px 0}
+.field label{display:block;font-weight:700;margin-bottom:4px}
+.field input,.field select{width:100%;padding:9px 10px;font-size:1rem;border:1px solid var(--line);border-radius:4px}
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;border-radius:8px;padding:22px;max-width:520px;width:92%}
+.modal .acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+table.res{width:100%;border-collapse:collapse;margin:12px 0}
+table.res th,table.res td{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+.rev{margin:10px 0;padding:10px 12px;border-left:4px solid var(--line);background:#fafafa}
+.rev.ok{border-color:var(--ok)}.rev.bad{border-color:var(--red)}
+.mut{color:var(--mut)}
+.ref h3{margin-bottom:4px}
+@media (max-width:820px){.wrap{flex-direction:column-reverse}.side{position:static;width:100%}.m-slot,.m-pool{width:100%}}
+
+.ctx{background:#f6f7f9;border-left:4px solid var(--red);padding:10px 14px;margin:0 0 10px;font-size:.95rem}
+.fig{margin:6px 0 12px;text-align:center}

@@ -6,7 +6,7 @@
    ============================================================ */
 (function () {
   const REG_KEY = "op8.cabinets.v1";
-  const progKey = (id) => "op8.progress.v1::" + id;
+  const progKey = (id) => (window.OP8_NS || "op8") + ".progress.v1::" + id;  // OP8_NS задає окремий трек (напр. nmt.html)
 
   function loadReg() {
     try { return Object.assign({ profiles:{}, active:null }, JSON.parse(localStorage.getItem(REG_KEY) || "{}")); }

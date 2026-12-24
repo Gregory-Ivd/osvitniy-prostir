@@ -286,6 +286,11 @@
       lk.appendChild(elc("span", null, "Корисні посилання"));
       nav.appendChild(lk);
     }
+    nav.appendChild(elc("div","nav-block","Підготовка до НМТ"));
+    const nmtLink = elc("a","nav-item"); nmtLink.href = "trenazher-nmt/index.html";
+    nmtLink.appendChild(elc("span","nav-num","🎯"));
+    nmtLink.appendChild(elc("span", null, "Тренажер НМТ"));
+    nav.appendChild(nmtLink);
     updateProgress();
     /* #3 — auto-scroll до активного пункту */
     setTimeout(()=>{

@@ -1,8 +1,9 @@
-const CACHE = 'op8-v14';
+const CACHE = 'op8-v17';
 const PRECACHE = [
   './',
   './index.html',
   './kabinet-vykladacha.html',
+  './nmt.html',
   './zayava.html',
   './prezentatsiya.html',
   './css/style.css',
@@ -17,6 +18,12 @@ const PRECACHE = [
   './js/instructor.js',
   './content/course.js',
   './content/links.js',
+  './content/nmt.js',
+  './content/nmt-bank.js',
+  './content/nmt-bank-2.js',
+  './trenazher-nmt/index.html',
+  './trenazher-nmt/style.css',
+  './trenazher-nmt/app.js',
   './brand/logo.svg',
   './brand/logo-mark.svg',
   './brand/logo-mark-rays.svg',
@@ -49,7 +56,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then(cached => {
+    caches.match(e.request, { ignoreSearch: true }).then(cached => {
       if (cached) return cached;
       return fetch(e.request).then(resp => {
         if (!resp || resp.status !== 200 || resp.type === 'opaque') return resp;

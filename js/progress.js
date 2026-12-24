@@ -7,7 +7,7 @@
   function KEYf() {
     const C = window.Cabinet;
     const id = C && C.activeId && C.activeId();
-    return id ? C.progKey(id) : "op8.progress.v1::guest";
+    return id ? C.progKey(id) : (window.OP8_NS || "op8") + ".progress.v1::guest";
   }
 
   const blank = () => ({
