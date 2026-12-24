@@ -170,7 +170,8 @@
     const sAcc   = elc("div","tr-stat","<b>100%</b><span>точність</span>");
     const sErr   = elc("div","tr-stat","<b>0</b><span>помилки</span>");
     const sProg  = elc("div","tr-stat","<b>0%</b><span>рядок</span>");
-    stats.append(sSpeed, sAcc, sErr, sProg);
+    const sTime  = elc("div","tr-stat","<b>0:00</b><span>час</span>");
+    stats.append(sSpeed, sAcc, sErr, sProg, sTime);
     root.appendChild(stats);
 
     // текст для набору
@@ -226,7 +227,10 @@
     container.appendChild(root);
 
     /* --- стан --- */
-    const state = { lessonIdx:0, target:"", pos:0, correct:0, errors:0, startedAt:null, done:false };
+    const state = { lessonIdx:0, target:"", pos:0, correct:0, errors:0, startedAt:null, endedAt:null, done:false };
+    // Час: після завершення рядка «заморожується» (endedAt), щоб швидкість більше не змінювалась
+    const elapsedMs = () => state.startedAt ? ((state.endedAt || Date.now()) - state.startedAt) : 0;
+    const fmtTime = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
     let timer = null;
 
     function clearTimer(){ if(timer){ clearInterval(timer); timer=null; } }
@@ -244,7 +248,8 @@
       const L = LESSONS[i];
       hintLine.textContent = L.hint;
       state.target = L.gen();
-      state.pos = 0; state.correct = 0; state.errors = 0; state.startedAt = null; state.done = false;
+      clearTimer();
+      state.pos = 0; state.correct = 0; state.errors = 0; state.startedAt = null; state.endedAt = null; state.done = false;
       result.textContent = "";
       showRecord(L.id);
       drawTarget(); updateStats(); highlightNext();
@@ -275,7 +280,7 @@
     }
 
     function updateStats(){
-      const mins = state.startedAt ? (Date.now() - state.startedAt)/60000 : 0;
+      const mins = elapsedMs()/60000;
       const cpm = mins>0 ? Math.min(999, Math.round(state.correct/mins)) : 0;
       const total = state.correct + state.errors;
       const acc = total>0 ? Math.round(100*state.correct/total) : 100;
@@ -284,11 +289,12 @@
       sAcc.querySelector("b").textContent = acc+"%";
       sErr.querySelector("b").textContent = state.errors;
       sProg.querySelector("b").textContent = prog+"%";
+      sTime.querySelector("b").textContent = fmtTime(elapsedMs());
     }
 
     function finish(){
-      state.done = true; clearTimer();
-      const mins = state.startedAt ? (Date.now() - state.startedAt)/60000 : 0;
+      state.endedAt = Date.now(); state.done = true; clearTimer();
+      const mins = elapsedMs()/60000;
       const cpm = mins>0 ? Math.min(999, Math.round(state.correct/mins)) : 0;
       const total = state.correct + state.errors;
       const acc = total>0 ? Math.round(100*state.correct/total) : 100;
@@ -314,8 +320,9 @@
 
       if(!state.startedAt){
         state.startedAt = Date.now();
+        clearTimer();
         timer = setInterval(()=>{
-          if(!document.body.contains(root)){ clearTimer(); return; } // пішли з тренажера
+          if(!document.body.contains(root) || state.done){ clearTimer(); return; } // пішли з тренажера або рядок завершено
           updateStats();
         }, 500);
       }
