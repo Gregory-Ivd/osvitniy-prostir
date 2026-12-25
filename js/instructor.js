@@ -16,6 +16,42 @@
     setTimeout(()=>{ t.classList.remove("in"); setTimeout(()=>t.remove(),300); }, 3500);
   }
 
+  const SUBJ = { ukr:"Укр. мова", math:"Математика", hist:"Історія", eng:"Англ. мова", bio:"Біологія", lit:"Укр. літ." };
+  const sum = (a) => { let g=0, m=0; Object.values(a.results||{}).forEach(r=>{ g+=r.got; m+=r.max; }); return { got:g, max:m, pct: m ? Math.round(100*g/m) : 0 }; };
+  function nmtStat(list) {
+    const t = list.map(sum);
+    return { n:list.length, last: t.length ? t[t.length-1].pct : null, best: t.length ? Math.max(...t.map(x=>x.pct)) : null };
+  }
+
+  function nmtBlock(title, list) {
+    const d = document.createElement("details"); d.className = "nmt-det";
+    const st = nmtStat(list);
+    d.innerHTML = `<summary><b>${title}</b> · спроб: ${st.n} · остання ${st.last}% · краща ${st.best}%</summary>` +
+      `<table class="tbl nmt-t"><thead><tr><th>Дата</th><th>Режим</th><th>Предмети (бали з макс.)</th><th>Разом</th></tr></thead><tbody>` +
+      list.slice().reverse().map(a => {
+        const t = sum(a);
+        const subs = Object.keys(a.results||{}).map(k=>`${SUBJ[k]||k}: <b>${a.results[k].got}</b>/${a.results[k].max}`).join(" · ");
+        return `<tr><td>${new Date(a.at).toLocaleString("uk-UA",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}</td>` +
+          `<td>${a.hard ? "підвищена" : "базова"}</td><td class="small">${subs}</td><td><b>${t.got}</b>/${t.max} (${t.pct}%)</td></tr>`;
+      }).join("") + `</tbody></table>`;
+    return d;
+  }
+
+  function renderNmt() {
+    const wrap = elc("div","nmt-sec");
+    wrap.appendChild(elc("h2",null,"🎯 Тренажер НМТ — результати"));
+    const items = Cabinet.list().map(p => ({ title:p.name, list:Cabinet.readNmtAttempts(p.id) }));
+    const guest = Cabinet.readNmtAttempts(null);
+    if (guest.length) items.push({ title:"Без кабінету (гість на цьому ПК)", list:guest });
+    const withData = items.filter(x=>x.list.length);
+    if (!withData.length) {
+      wrap.appendChild(elc("p","muted","Поки жодної спроби. Тренажер: «Підготовка до НМТ → Тренажер НМТ». Учні здають результати файлом так само, як і роботи курсу."));
+      return wrap;
+    }
+    withData.forEach(x => wrap.appendChild(nmtBlock(x.title, x.list)));
+    return wrap;
+  }
+
   function row(p) {
     const prog = Cabinet.readProgress(p.id);
     const s = Certificate.summarize(prog);
@@ -26,6 +62,7 @@
       <td style="text-align:center">${s.completed}/${s.total}</td>
       <td style="text-align:center">${s.quizAvgPercent}%</td>
       <td><span class="lvl lvl${lv.key}">Р${lv.key}</span> ${lv.label}</td>
+      <td class="small" style="text-align:center">${(()=>{ const n = nmtStat(Cabinet.readNmtAttempts(p.id)); return n.n ? `<b>${n.last}%</b><div class="muted">краща ${n.best}% · ${n.n} сп.</div>` : "—"; })()}</td>
       <td style="text-align:right; white-space:nowrap">
         <a class="btn ghost" href="certificate/sertyfikat.html?id=${encodeURIComponent(p.id)}">Сертифікат</a>
         <button class="iconbtn" data-pin="${p.id}" title="Скинути PIN">🔑</button>
@@ -63,12 +100,13 @@
   function exportCSV() {
     const list = Cabinet.list();
     if (!list.length) { toast("Немає жодного учня", "t-warn"); return; }
-    const rows = [["Імʼя","Група","Модулів","Із","Тести %","Рівень","Мітка рівня"]];
+    const rows = [["Імʼя","Група","Модулів","Із","Тести %","Рівень","Мітка рівня","НМТ спроб","НМТ остання %","НМТ краща %"]];
     list.forEach(p=>{
       const prog = Cabinet.readProgress(p.id);
       const s = Certificate.summarize(prog);
       const lv = Certificate.level(s);
-      rows.push([p.name, p.group||"", s.completed, s.total, s.quizAvgPercent, "Р"+lv.key, lv.label]);
+      const n = nmtStat(Cabinet.readNmtAttempts(p.id));
+      rows.push([p.name, p.group||"", s.completed, s.total, s.quizAvgPercent, "Р"+lv.key, lv.label, n.n, n.last==null?"":n.last, n.best==null?"":n.best]);
     });
     const csv = "﻿" + rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const blob = new Blob([csv],{type:"text/csv;charset=utf-8"});
@@ -123,14 +161,15 @@
     root.appendChild(imp);
 
     // таблиця
-    if(!list.length){ root.appendChild(elc("p","muted","Поки немає жодного учня. Учні створюють кабінети на головній сторінці курсу.")); return; }
+    if(!list.length){ root.appendChild(elc("p","muted","Поки немає жодного учня. Учні створюють кабінети на головній сторінці курсу.")); root.appendChild(renderNmt()); return; }
     const table = elc("table","tbl");
     table.innerHTML = `<thead><tr>
-      <th>Учень</th><th>Модулі</th><th>Тести</th><th>Рівень</th><th></th></tr></thead>`;
+      <th>Учень</th><th>Модулі</th><th>Тести</th><th>Рівень</th><th>НМТ</th><th></th></tr></thead>`;
     const tb = elc("tbody");
     list.forEach(p=> tb.appendChild(row(p)));
     table.appendChild(tb);
     root.appendChild(table);
+    root.appendChild(renderNmt());
 
     table.addEventListener("click", e=>{
       const pinId = e.target.getAttribute && e.target.getAttribute("data-pin");

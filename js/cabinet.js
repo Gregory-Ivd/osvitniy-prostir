@@ -8,6 +8,11 @@
   const REG_KEY = "op8.cabinets.v1";
   const progKey = (id) => (window.OP8_NS || "op8") + ".progress.v1::" + id;  // OP8_NS задає окремий трек (напр. nmt.html)
 
+  // НМТ-тренажер завжди пише у свій простір імен, незалежно від того, з якої сторінки викликано кабінет
+  const nmtProgKey = (id) => "op8nmt.progress.v1::" + id;
+  const nmtAttKey  = (id) => "op8nmt.attempts.v1::" + (id || "guest");
+  const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+
   function loadReg() {
     try { return Object.assign({ profiles:{}, active:null }, JSON.parse(localStorage.getItem(REG_KEY) || "{}")); }
     catch (e) { return { profiles:{}, active:null }; }
@@ -63,19 +68,31 @@
 
     remove(id) {
       delete reg.profiles[id];
-      try { localStorage.removeItem(progKey(id)); } catch(e) {}
+      try { localStorage.removeItem(progKey(id)); localStorage.removeItem("op8.progress.v1::" + id); localStorage.removeItem(nmtProgKey(id)); localStorage.removeItem(nmtAttKey(id)); } catch(e) {}
       if (reg.active === id) reg.active = null;
       saveReg(reg);
     },
 
-    /* Експорт активного профілю (meta + прогрес) у файл. */
-    exportProfile(id) {
-      id = id || reg.active; if (!id) return;
-      const p = reg.profiles[id];
-      let prog = {}; try { prog = JSON.parse(localStorage.getItem(progKey(id)) || "{}"); } catch(e){}
-      const data = { kind:"op8-profile", version:1, profile:{ name:p.name, group:p.group, createdAt:p.createdAt }, progress: prog, exportedAt: now() };
+    /* Пакет профілю: курс + трек НМТ + спроби тренажера НМТ. id=null — гість (спроби без кабінету). */
+    buildPack(id, guestName) {
+      const p = id ? reg.profiles[id] : null;
+      if (id && !p) return null;
+      return {
+        kind:"op8-profile", version:2,
+        profile: p ? { name:p.name, group:p.group, createdAt:p.createdAt } : { name: clean(guestName) || "Гість", group:"", createdAt: now() },
+        progress: id ? readJSON("op8.progress.v1::" + id, {}) : {},
+        nmtProgress: id ? readJSON(nmtProgKey(id), {}) : {},
+        nmtAttempts: readJSON(nmtAttKey(id), []),
+        exportedAt: now()
+      };
+    },
+
+    /* Експорт профілю (meta + прогрес + спроби НМТ) у файл. */
+    exportProfile(id, guestName) {
+      id = (id === null) ? null : (id || reg.active);
+      const data = this.buildPack(id, guestName); if (!data) return;
       const json = JSON.stringify(data, null, 2);
-      const filename = "OP8_" + (p.name||"учень").replace(/\s+/g,"_") + ".json";
+      const filename = "OP8_" + (data.profile.name||"учень").replace(/\s+/g,"_") + ".json";
       // Десктоп (Electron) — нативне збереження на флешку; браузер — завантаження файлу.
       const notify = window.toast || ((m) => alert(m));
       if (window.electronAPI && window.electronAPI.saveResults) {
@@ -97,13 +114,19 @@
       document.body.appendChild(a); a.click(); a.remove();
     },
 
-    /* Імпорт профілю з файлу (повертає id). */
+    /* Імпорт профілю з файлу (повертає id). Той самий учень (імʼя + дата створення) оновлюється, а не дублюється. */
     importProfile(obj, pin) {
       if (!obj || obj.kind !== "op8-profile") throw new Error("Невірний файл профілю");
       const name = clean(obj.profile?.name) || "Учень";
-      const id = uid(name);
-      reg.profiles[id] = { id, name, group: clean(obj.profile?.group), pin: hash(String(pin||"")), createdAt: obj.profile?.createdAt || now() };
-      try { localStorage.setItem(progKey(id), JSON.stringify(obj.progress || {})); } catch(e){}
+      const created = obj.profile?.createdAt || now();
+      const same = Object.values(reg.profiles).find(p => p.name.toLowerCase() === name.toLowerCase() && p.createdAt === created);
+      const id = same ? same.id : uid(name);
+      if (!same) reg.profiles[id] = { id, name, group: clean(obj.profile?.group), pin: hash(String(pin||"")), createdAt: created };
+      try {
+        localStorage.setItem("op8.progress.v1::" + id, JSON.stringify(obj.progress || {}));
+        if (obj.nmtProgress) localStorage.setItem(nmtProgKey(id), JSON.stringify(obj.nmtProgress));
+        if (Array.isArray(obj.nmtAttempts)) localStorage.setItem(nmtAttKey(id), JSON.stringify(obj.nmtAttempts.slice(-30)));
+      } catch(e){}
       saveReg(reg);
       return id;
     },
@@ -113,6 +136,7 @@
       try { return JSON.parse(localStorage.getItem(progKey(id)) || "{}"); } catch(e) { return {}; }
     },
 
+    readNmtAttempts(id) { return readJSON(nmtAttKey(id), []); },
     progKey
   };
 

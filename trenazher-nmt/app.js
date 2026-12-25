@@ -54,7 +54,7 @@
     if (st.logged) return;
     const list = attempts(), res = {};
     Object.keys(st.results).forEach(k => res[k] = st.results[k]);
-    list.push({ at: new Date().toISOString(), hard: !!st.hard, elective: st.elective, results: res });
+    list.push({ at: new Date().toISOString(), name: st.name, hard: !!st.hard, elective: st.elective, results: res });
     try { localStorage.setItem(attKey(), JSON.stringify(list.slice(-30))); } catch (e) {}
     st.logged = true; save();
   }
@@ -104,6 +104,16 @@
         return `<div>${new Date(a.at).toLocaleDateString("uk-UA")} · ${a.hard ? "підвищена" : "базова"} · <b>${got} з ${max}</b> (${Math.round(100 * got / max)} %)</div>`;
       }).join("");
       c.appendChild(h);
+    }
+    if (prev.length || attempts().length) {
+      const b = el("div", "panel"); b.style.marginTop = "16px";
+      b.innerHTML = `<h3 style="margin-top:0">Здати результати викладачу</h3><p class="mut">Збережіть файл і віддайте його викладачу (на флешці). У файлі — ваші спроби цього тренажера.</p><button class="btn" id="hand">📤 Зберегти файл для викладача</button>`;
+      c.appendChild(b);
+      b.querySelector("#hand").onclick = () => {
+        const pr = profile(), all = attempts(), nm = (pr && pr.name) || (all.length && all[all.length - 1].name) || "";
+        window.toast = m => alert(m);
+        Cabinet.exportProfile(pr ? pr.id : null, nm);
+      };
     }
     $app.appendChild(c);
     $app.querySelector("#go").onclick = () => {
