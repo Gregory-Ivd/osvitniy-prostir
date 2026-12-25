@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сертифікат (приклад) — Освітній Простір №8</title>
+<link rel="icon" href="../brand/logo-mark.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Inter";src:url("../brand/fonts/inter-cyrillic.woff2") format("woff2");font-weight:100 900;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Inter";src:url("../brand/fonts/inter-latin.woff2") format("woff2");font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F}
+:root{--o:#F39200;--g:#2E9E5B;--b:#15356B;--t:#222631;--l:#D9E0EC}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ecf2;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--t);padding:20px}
+.note{max-width:1123px;margin:0 auto 14px;background:#fff7e6;border:1px solid var(--o);border-radius:8px;padding:10px 16px;font-size:.85rem}
+.sheet{width:1123px;height:794px;margin:0 auto;background:#fff;position:relative;overflow:hidden;box-shadow:0 12px 40px rgba(21,53,107,.18);display:flex;flex-direction:column}
+.sheet:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 100% 0,rgba(243,146,0,.10),transparent 38%),radial-gradient(circle at 0 100%,rgba(46,158,91,.10),transparent 38%)}
+.frame{position:absolute;inset:16px;border:2px solid var(--b);border-radius:6px;pointer-events:none}
+.frame:after{content:"";position:absolute;inset:6px;border:1px solid var(--l);border-radius:3px}
+.band{height:10px;background:linear-gradient(90deg,var(--o) 0 40%,var(--g) 40% 70%,var(--b) 70%)}
+.inner{position:relative;flex:1;padding:26px 70px 28px;display:flex;flex-direction:column;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top img{height:50px}
+.top span{font-size:.66rem;color:#6b768a;text-align:right;line-height:1.55;max-width:320px}
+.kicker{margin-top:12px;letter-spacing:.36em;color:var(--o);font-weight:800;font-size:1.15rem}
+.sub{color:#5b6472;font-size:.95rem;margin-top:4px}
+.certify{margin-top:14px;font-size:.9rem;color:#6b768a}
+.name{font-size:2.6rem;font-weight:800;color:var(--b);line-height:1.1;margin-top:4px}
+.rule{width:90px;height:3px;border-radius:9px;background:var(--o);margin:10px auto 12px}
+.lead{font-size:1.15rem;line-height:1.6;max-width:860px;margin:0 auto}
+.lead b{color:var(--b)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px}
+.tile{border:1px solid var(--l);border-radius:12px;padding:24px 14px 20px;background:#fff}
+.tile .v{font-size:2.8rem;font-weight:800;color:var(--b);line-height:1}
+.tile .v small{font-size:1rem;color:#6b768a;font-weight:700}
+.tile .k{font-size:.82rem;color:#5b6472;margin-top:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.tile .bar{background:#e8eef6;height:8px;border-radius:9px;overflow:hidden;margin-top:16px}
+.tile .bar i{display:block;height:100%;border-radius:9px}
+.tile.ok{background:var(--g);border-color:var(--g);display:flex;flex-direction:column;justify-content:center}
+.tile.ok .v{color:#fff;font-size:1.5rem;line-height:1.2}
+.tile.ok .k{color:#e3f4ea}
+.skills{margin-top:30px;font-size:1rem;color:#3a4250;line-height:1.6}
+.skills b{color:var(--b)}
+.skills span{display:inline-block;margin:0 8px}
+.skills span:before{content:"✓ ";color:var(--g);font-weight:800}
+.foot{margin-top:auto;padding-top:12px;display:grid;grid-template-columns:1fr 1fr 1fr 110px;gap:28px;align-items:start;font-size:.76rem;color:#5b6472;text-align:center}
+.sig .line{border-top:1.5px solid #9fb0cc;margin-bottom:6px}
+.sig b{color:var(--t);display:block;font-size:.88rem}
+.seal{width:96px;height:96px;border-radius:50%;border:3px double var(--b);display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--b);font-size:.5rem;font-weight:700;letter-spacing:.06em;transform:rotate(-8deg);justify-self:end}
+.seal img{width:38px;margin-bottom:2px}
+.id{font-size:.68rem;color:#6b768a;margin-top:12px}
+@media print{@page{size:A4 landscape;margin:0}body{background:#fff;padding:0}.note{display:none}.sheet{box-shadow:none;margin:0;width:297mm;height:210mm;zoom:.9}}
+</style>
+</head>
+<body>
+<div class="note"><b>ПРИКЛАД.</b> Прогрес і результати нижче — умовні, для показу макета. У справжніх сертифікатах підставимо реальні дані кожного студента.</div>
+
+<section class="sheet">
+  <div class="band"></div><div class="frame"></div>
+  <div class="inner">
+    <div class="top">
+      <img src="../brand/logo.svg" alt="Освітній Простір №8">
+      <span>ГО «Союз Золотий вік України» · Університет «Україна»<br>ДУ «Житомирська УВП №8»</span>
+    </div>
+
+    <div class="kicker">СЕРТИФІКАТ</div>
+    <div class="sub">про закінчення курсу комп’ютерної грамотності</div>
+
+    <div class="certify">Цим підтверджується, що</div>
+    <div class="name">Королов Євген Валерійович</div>
+    <div class="rule"></div>
+
+    <p class="lead">
+      <b>успішно закінчив курс</b> комп’ютерної грамотності проєкту «Освітній простір №8»
+      (<b>I семестр 2026 року</b>), засвоїв базові знання й навички, <b>прагнув здобувати знання самостійно</b> та <b>може застосовувати їх у щоденній практиці</b>.
+    </p>
+
+    <div class="stats">
+      <div class="tile"><div class="v">13<small> / 13</small></div><div class="k">Модулів пройдено</div><div class="bar"><i style="width:100%;background:var(--g)"></i></div></div>
+      <div class="tile"><div class="v">84<small>%</small></div><div class="k">Середній бал тестів</div><div class="bar"><i style="width:84%;background:var(--b)"></i></div></div>
+      <div class="tile"><div class="v" style="font-size:2.1rem;padding:6px 0">Висока</div><div class="k">Самостійність у навчанні</div><div class="bar"><i style="width:85%;background:var(--o)"></i></div></div>
+      <div class="tile ok"><div class="v">Курс завершено успішно</div><div class="k">Результат</div></div>
+    </div>
+
+    <div class="skills"><b>Опановано:</b>
+      <span>комп’ютер, файли й папки</span><span>документи, таблиці, презентації</span><span>інтернет і безпека</span><span>Дія та е-послуги</span>
+    </div>
+
+    <div class="foot">
+      <div class="sig"><div class="line"></div><b>Яна Баранова</b>куратор проєкту,<br>президентка ГО «Союз Золотий вік України»</div>
+      <div class="sig"><div class="line"></div><b>Насиров Шухрат</b>викладач</div>
+      <div class="sig"><div class="line"></div><b>Йовдій Георгій</b>викладач</div>
+      <div class="seal"><img src="../brand/logo-mark.svg" alt=""><span>ОСВІТНІЙ ПРОСТІР №8</span></div>
+    </div>
+    <div class="id">Дата видачі: ____.____.2026 · № ОП8-001</div>
+  </div>
+</section>
+</body>
+</html>
