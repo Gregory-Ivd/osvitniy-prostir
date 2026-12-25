@@ -1,4 +1,4 @@
-const CACHE = 'op8-v20';
+const CACHE = 'op8-v21';
 const PRECACHE = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ const PRECACHE = [
   './content/nmt-bank.js',
   './content/nmt-bank-2.js',
   './content/nmt-bank-3.js',
+  './content/nmt-bank-4.js',
   './trenazher-nmt/index.html',
   './trenazher-nmt/style.css',
   './trenazher-nmt/app.js',
