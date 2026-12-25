@@ -1,7 +1,7 @@
 {
   "name": "osvitniy-prostir-8",
-  "version": "1.0.0",
-  "description": "Освітній Простір №8 — курс цифрової грамотності (десктоп-версія)",
+  "version": "1.1.0",
+  "description": "Освітній Простір №8 — курс цифрової грамотності та підготовка до НМТ (десктоп-версія)",
   "author": "Освітній Простір №8",
   "license": "MIT",
   "main": "electron/main.js",
@@ -20,6 +20,8 @@
       "electron/**",
       "build/icon.png",
       "index.html",
+      "nmt.html",
+      "trenazher-nmt/**",
       "manifest.json",
       "sw.js",
       "kabinet-vykladacha.html",
