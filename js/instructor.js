@@ -52,6 +52,104 @@
     return wrap;
   }
 
+
+  /* ---------- Аналітика групи за темами (за протоколами спроб v2) ---------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+  const TOPICS = () => window.NMT_TOPICS || {};
+  const WEAK = 50;       // «проблемна» тема: менше 50 % балів
+  const MIN_ITEMS = 2;   // і щонайменше 2 завдання цієї теми в спробі
+
+  /* Для кожного учня — остання спроба з докладним протоколом. Коди С-01… стабільні: за датою створення профілю. */
+  function groupData() {
+    const people = Cabinet.list().slice().sort((a,b)=> String(a.createdAt||"").localeCompare(String(b.createdAt||"")) || String(a.name).localeCompare(String(b.name)))
+      .map(p => ({ name:p.name, list:Cabinet.readNmtAttempts(p.id) }));
+    const guest = Cabinet.readNmtAttempts(null);
+    if (guest.length) people.push({ name:"Гість", list:guest, guest:true });
+    let si = 0, gi = 0;
+    const students = [];
+    people.forEach(p => {
+      const withItems = p.list.filter(a => Array.isArray(a.items) && a.items.length);
+      const code = p.guest ? "Г-" + String(++gi).padStart(2,"0") : "С-" + String(++si).padStart(2,"0");
+      if (!withItems.length) { students.push({ code, name:p.name, attempts:p.list.length, last:null }); return; }
+      const last = withItems[withItems.length-1];
+      const byTopic = {};
+      last.items.forEach(i => { if (!i.t) return; const b = byTopic[i.t] || (byTopic[i.t] = { got:0, max:0, n:0 }); b.got += i.p; b.max += i.m; b.n++; });
+      const s = sum(last);
+      students.push({ code, name:p.name, attempts:p.list.length, last:{ id:last.id||null, at:last.at, hard:!!last.hard, elective:last.elective, pct:s.pct, got:s.got, max:s.max, items:last.items, byTopic } });
+    });
+    const topics = {}, qs = {};
+    students.forEach(s => {
+      if (!s.last) return;
+      Object.entries(s.last.byTopic).forEach(([k,b]) => {
+        const t = topics[k] || (topics[k] = { got:0, max:0, n:0, risk:[] });
+        t.got += b.got; t.max += b.max; t.n += b.n;
+        if (b.n >= MIN_ITEMS && b.max && 100*b.got/b.max < WEAK) t.risk.push(s.code);
+      });
+      s.last.items.forEach(i => { if (!i.q) return; const q = qs[i.q] || (qs[i.q] = { t:i.t, s:i.s, got:0, max:0, n:0 }); q.got += i.p; q.max += i.m; q.n++; });
+    });
+    return { students, topics, qs };
+  }
+
+  const pctOf = o => o.max ? Math.round(100*o.got/o.max) : 0;
+
+  function renderGroup() {
+    const wrap = elc("div","nmt-sec");
+    wrap.appendChild(elc("h2",null,"📊 Аналітика групи за темами"));
+    const g = groupData();
+    const have = g.students.filter(s=>s.last);
+    if (!have.length) {
+      wrap.appendChild(elc("p","muted","Немає докладних результатів. З’явиться, коли студенти здадуть файли після проходження оновленого тренажера (протокол спроби версії 2)."));
+      return wrap;
+    }
+    const TP = TOPICS();
+    const rows = Object.entries(g.topics).map(([k,t]) => ({ k, name:(TP[k]&&TP[k].name)||k, subj:SUBJ[(TP[k]||{}).subj]||"", pct:pctOf(t), n:t.n, risk:t.risk })).sort((a,b)=>a.pct-b.pct);
+    wrap.appendChild(elc("p","muted small",`Враховано студентів: <b>${have.length}</b> з ${g.students.length} (остання спроба кожного). Проблемна тема — менше ${WEAK}% балів і ≥ ${MIN_ITEMS} завдань теми в спробі. Коди студентів — для анонімного звіту; відповідність кодів іменам нижче.`));
+    const tbl = elc("table","tbl nmt-t");
+    tbl.innerHTML = `<thead><tr><th>Тема</th><th>Предмет</th><th>Завдань</th><th>Верно</th><th>У зоні ризику</th></tr></thead><tbody>` +
+      rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="small">${esc(r.subj)}</td><td style="text-align:center">${r.n}</td>` +
+        `<td style="text-align:center"><b style="color:${r.pct<WEAK?'#c8274b':r.pct<75?'#b7791f':'#2f855a'}">${r.pct}%</b></td>` +
+        `<td class="small">${r.risk.length ? esc(r.risk.join(", ")) : "—"}</td></tr>`).join("") + `</tbody>`;
+    wrap.appendChild(tbl);
+
+    const hard = Object.entries(g.qs).filter(([,q])=>q.n>=2).map(([id,q])=>({ id, t:q.t, pct:pctOf(q), n:q.n })).sort((a,b)=>a.pct-b.pct||b.n-a.n).slice(0,10);
+    if (hard.length) {
+      const d = document.createElement("details"); d.className = "nmt-det";
+      d.innerHTML = `<summary><b>Завдання з найбільшою часткою помилок</b> (де відповідало ≥ 2 студентів)</summary>` +
+        `<table class="tbl nmt-t"><thead><tr><th>ID завдання</th><th>Тема</th><th>Верно</th><th>Студентів</th></tr></thead><tbody>` +
+        hard.map(h=>`<tr><td><code>${esc(h.id)}</code></td><td class="small">${esc((TP[h.t]&&TP[h.t].name)||h.t||"")}</td><td><b>${h.pct}%</b></td><td>${h.n}</td></tr>`).join("") + `</tbody></table>`;
+      wrap.appendChild(d);
+    }
+    const key = document.createElement("details"); key.className = "nmt-det";
+    key.innerHTML = `<summary><b>Коди студентів</b> (тільки для вас, у звіт не потрапляють)</summary>` +
+      `<table class="tbl nmt-t"><thead><tr><th>Код</th><th>Студент</th><th>Спроб</th><th>Остання</th></tr></thead><tbody>` +
+      g.students.map(s=>`<tr><td><b>${s.code}</b></td><td>${esc(s.name)}</td><td>${s.attempts}</td><td>${s.last ? s.last.pct+"%" : "немає протоколу"}</td></tr>`).join("") + `</tbody></table>`;
+    wrap.appendChild(key);
+
+    const btn = elc("button","btn ghost","⬇ Звіт для аналізу (без імен)"); btn.style.marginTop = "10px";
+    btn.addEventListener("click", () => exportGroup(g));
+    wrap.appendChild(btn);
+    return wrap;
+  }
+
+  /* Анонімний звіт: тільки коди, відповіді по id завдань. Файл віддається розробнику для аналізу. */
+  function exportGroup(g) {
+    const TP = TOPICS();
+    const out = {
+      kind:"op8-group-report", version:1, generatedAt:new Date().toISOString(),
+      topics:Object.entries(g.topics).map(([k,t])=>({ key:k, name:(TP[k]&&TP[k].name)||k, subj:(TP[k]||{}).subj||null, items:t.n, pct:pctOf(t), risk:t.risk })).sort((a,b)=>a.pct-b.pct),
+      students:g.students.filter(s=>s.last).map(s=>({
+        code:s.code, attempts:s.attempts, attemptId:s.last.id, at:s.last.at, hard:s.last.hard, elective:s.last.elective, pct:s.last.pct,
+        byTopic:Object.fromEntries(Object.entries(s.last.byTopic).map(([k,b])=>[k,{ got:b.got, max:b.max, n:b.n }])),
+        items:s.last.items.map(i=>({ q:i.q, t:i.t, a:i.a, p:i.p, m:i.m, sec:i.sec }))
+      }))
+    };
+    const blob = new Blob([JSON.stringify(out,null,1)],{type:"application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "OP8_zvit_hrupy_" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("Звіт без імен збережено", "t-success");
+  }
+
   function row(p) {
     const prog = Cabinet.readProgress(p.id);
     const s = Certificate.summarize(prog);
@@ -161,7 +259,7 @@
     root.appendChild(imp);
 
     // таблиця
-    if(!list.length){ root.appendChild(elc("p","muted","Поки немає жодного учня. Учні створюють кабінети на головній сторінці курсу.")); root.appendChild(renderNmt()); return; }
+    if(!list.length){ root.appendChild(elc("p","muted","Поки немає жодного учня. Учні створюють кабінети на головній сторінці курсу.")); root.appendChild(renderGroup()); root.appendChild(renderNmt()); return; }
     const table = elc("table","tbl");
     table.innerHTML = `<thead><tr>
       <th>Учень</th><th>Модулі</th><th>Тести</th><th>Рівень</th><th>НМТ</th><th></th></tr></thead>`;
@@ -169,7 +267,7 @@
     list.forEach(p=> tb.appendChild(row(p)));
     table.appendChild(tb);
     root.appendChild(table);
-    root.appendChild(renderNmt());
+    root.appendChild(renderGroup()); root.appendChild(renderNmt());
 
     table.addEventListener("click", e=>{
       const pinId = e.target.getAttribute && e.target.getAttribute("data-pin");
