@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Оновлення програми — Освітній Простір №8</title>
+  <link rel="icon" href="brand/logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { padding:0; }
+    .wrap { max-width:860px; margin:0 auto; padding:24px 20px 80px; }
+    .box { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin:14px 0; }
+    .box h2 { margin:0 0 8px; font-size:1.1rem; }
+    .tbl { width:100%; border-collapse:collapse; margin-top:10px; }
+    .tbl th { text-align:left; font-size:12px; text-transform:uppercase; color:var(--muted); padding:8px 10px; border-bottom:1px solid var(--line); }
+    .tbl td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+    .muted{color:var(--muted)} .small{font-size:13px}
+    .ok{color:#2f855a;font-weight:600} .err{color:#c8274b;font-weight:600}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+    #log{white-space:pre-wrap;font-size:13px;margin-top:8px}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <img class="logo" src="brand/logo.svg" alt="Освітній Простір №8">
+    <span class="spacer"></span>
+    <a class="iconbtn" href="kabinet-vykladacha.html">Кабінет викладача</a>
+    <a class="iconbtn" href="index.html">До курсу</a>
+  </header>
+  <div class="wrap">
+    <h1>Оновлення програми</h1>
+    <p class="muted">Нові завдання, матеріали й тести етапів підготовки встановлюються пакетами оновлення — окремими файлами. Перевстановлювати програму (.exe) не потрібно. Пакет можна прибрати: програма повернеться до попереднього стану.</p>
+    <div class="box"><h2>Стан</h2><div id="state"></div></div>
+
+    <div class="box"><h2>1. Встановити з файлу</h2>
+      <div class="muted small">Файли <b>OP8_update_N.json</b> (з флешки). Можна вибрати кілька.</div>
+      <div class="row"><input type="file" id="file" accept=".json,application/json" multiple class="fld"></div>
+    </div>
+
+    <div class="box"><h2>2. Завантажити з інтернету <span class="muted small">(комп’ютер із доступом до мережі)</span></h2>
+      <div class="row"><button class="btn" id="check">🌐 Перевірити наявність оновлень</button></div>
+      <div id="remote"></div>
+    </div>
+
+    <div class="box"><h2>Журнал</h2><div id="log" class="muted">Поки порожньо.</div></div>
+  </div>
+
+  <script src="content/nmt-topics.js"></script>
+  <script src="content/nmt.js"></script>
+  <script src="content/nmt-bank.js"></script>
+  <script src="content/nmt-bank-2.js"></script>
+  <script src="content/nmt-bank-3.js"></script>
+  <script src="content/nmt-bank-4.js"></script>
+  <script src="js/updates.js"></script>
+  <script src="js/updates-ui.js"></script>
+</body>
+</html>

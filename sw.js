@@ -1,4 +1,4 @@
-const CACHE = 'op8-v24';
+const CACHE = 'op8-v25';
 const PRECACHE = [
   './',
   './index.html',
@@ -20,6 +20,9 @@ const PRECACHE = [
   './content/links.js',
   './content/nmt.js',
   './content/nmt-topics.js',
+  './js/updates.js',
+  './js/updates-ui.js',
+  './onovlennya.html',
   './content/nmt-bank.js',
   './content/nmt-bank-2.js',
   './content/nmt-bank-3.js',
@@ -58,6 +61,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).pathname.indexOf('/updates/') >= 0) return; // пакети оновлень — завжди з мережі, не з кешу
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(cached => {
       if (cached) return cached;

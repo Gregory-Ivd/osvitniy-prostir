@@ -29,7 +29,23 @@
   const weight = q => typeOf(q) === "match" ? q.rows.length : 1;
 
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  function buildTest(hard) {
+  /* Пошук завдання за id (банк + тести модулів) — для фіксованих тестів етапів з пакетів оновлення. */
+  const byId = {};
+  Object.keys(BANK).forEach(k => BANK[k].items.forEach(q => { if (q.id) byId[q.id] = q; }));
+  M.forEach(m => (m.quiz || []).forEach(q => { if (q.id) byId[q.id] = q; }));
+  const exams = () => (window.Updates ? window.Updates.exams() : {});
+
+  function buildTest(hard, stage) {
+    const fixed = stage && exams()[stage];
+    if (fixed) {
+      const t = {};
+      Object.keys(BANK).forEach(k => {
+        const ids = fixed.test[k];
+        t[k] = ids && ids.length ? ids.map(id => byId[id]).filter(Boolean) : null;
+      });
+      Object.keys(t).forEach(k => { if (!t[k]) t[k] = buildTest(hard)[k]; });
+      return t;
+    }
     const t = {};
     const order = arr => hard ? [...shuffle(arr.filter(q => q.d)), ...shuffle(arr.filter(q => !q.d))] : shuffle(arr);
     Object.keys(BANK).forEach(k => {
@@ -70,7 +86,7 @@
     if (st.logged) return;
     const list = attempts(), res = {};
     Object.keys(st.results).forEach(k => res[k] = st.results[k]);
-    list.push({ id: attemptId(), v: 2, at: new Date().toISOString(), name: st.name, hard: !!st.hard, elective: st.elective, dur: st.dur, results: res, items: buildItems() });
+    list.push({ id: attemptId(), v: 2, stage: st.stage || null, upd: window.Updates ? window.Updates.level() : 0, at: new Date().toISOString(), name: st.name, hard: !!st.hard, elective: st.elective, dur: st.dur, results: res, items: buildItems() });
     try { localStorage.setItem(attKey(), JSON.stringify(list.slice(-30))); } catch (e) {}
     st.logged = true; save();
   }
@@ -109,9 +125,11 @@
       <h1>Тренувальне тестування НМТ</h1>
       <p class="mut">Тренажер відтворює роботу тестувальника НМТ: два етапи, таймер, вкладки предметів,
       збереження відповідей. Працює без інтернету. Бали тренувальні, не офіційні.</p>
+      <p class="mut" style="font-size:.85rem">Матеріали: ${window.Updates ? window.Updates.label() : "базова версія"} · <a href="../onovlennya.html">Оновлення програми</a></p>
       <div class="field"><label>Прізвище та ім’я</label><input id="nm" placeholder="Напр., Королов Євген" value="${profile() ? esc(profile().name) : ""}"></div>
       <div class="field"><label>Предмет за вибором (другий етап)</label>
         <select id="el"><option value="eng">Англійська мова</option><option value="bio">Біологія</option><option value="lit" selected>Українська література</option></select></div>
+      ${Object.keys(exams()).length ? `<div class="field"><label>Тест</label><select id="stg"><option value="">Вільний — випадкові завдання з банку</option>${Object.keys(exams()).map(k => `<option value="${esc(k)}">${esc(exams()[k].title)}</option>`).join("")}</select></div>` : ""}
       <div class="field"><label>Складність завдань</label>
         <select id="hd"><option value="1" selected>Підвищена — складніше, ніж на реальному НМТ</option><option value="0">Базова</option></select></div>
       <div class="field"><label>Тривалість одного етапу</label>
@@ -137,7 +155,9 @@
     $app.querySelector("#go").onclick = () => {
       const nm = $app.querySelector("#nm").value.trim();
       if (!nm) { $app.querySelector("#nm").focus(); return; }
-      st = { name: nm, dur: +$app.querySelector("#dur").value, phase: "rules", block: 0, elective: $app.querySelector("#el").value, hard: $app.querySelector("#hd").value === "1", test: buildTest($app.querySelector("#hd").value === "1"), saved: {}, drafts: {}, endsAt: null, subj: null, results: {}, tab: "exam" };
+      const stg = $app.querySelector("#stg") ? $app.querySelector("#stg").value : "";
+      const hard0 = stg && exams()[stg] && exams()[stg].hard != null ? !!exams()[stg].hard : $app.querySelector("#hd").value === "1";
+      st = { name: nm, stage: stg || null, dur: +$app.querySelector("#dur").value, phase: "rules", block: 0, elective: $app.querySelector("#el").value, hard: hard0, test: buildTest(hard0, stg), saved: {}, drafts: {}, endsAt: null, subj: null, results: {}, tab: "exam" };
       save(); screenRules();
     };
   }

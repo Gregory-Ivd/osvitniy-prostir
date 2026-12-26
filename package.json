@@ -33,6 +33,10 @@
       "assets/**",
       "brand/**",
       "certificate/**",
+      "!certificate/podyaky-2.html",
+      "!certificate/pryklad-sertyfikat.html",
+      "!certificate/pryklad-sertyfikat-temni.html",
+      "!certificate/sertyfikaty-13.html",
       "handouts/**",
       "instructor/**",
       "brand/icons/**"
