@@ -73,6 +73,10 @@
       return this.pushProfile(id);
     },
 
+    /* --- викладач: анонімний груповий звіт (лише коди й id завдань) у Google Таблицю --- */
+    async pushReport(report) { return call("report", report); },
+    async ping() { return call("ping", null); },
+
     /* --- викладач: забрати всі профілі групи --- */
     async pullAll() {
       const r = await call("pull", null);

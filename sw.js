@@ -1,4 +1,4 @@
-const CACHE = 'op8-v25';
+const CACHE = 'op8-v26';
 const PRECACHE = [
   './',
   './index.html',

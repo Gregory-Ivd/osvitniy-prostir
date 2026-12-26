@@ -75,7 +75,7 @@
       const byTopic = {};
       last.items.forEach(i => { if (!i.t) return; const b = byTopic[i.t] || (byTopic[i.t] = { got:0, max:0, n:0 }); b.got += i.p; b.max += i.m; b.n++; });
       const s = sum(last);
-      students.push({ code, name:p.name, attempts:p.list.length, last:{ id:last.id||null, at:last.at, hard:!!last.hard, elective:last.elective, pct:s.pct, got:s.got, max:s.max, items:last.items, byTopic } });
+      students.push({ code, name:p.name, attempts:p.list.length, last:{ id:last.id||null, stage:last.stage||null, upd:last.upd||0, at:last.at, hard:!!last.hard, elective:last.elective, pct:s.pct, got:s.got, max:s.max, items:last.items, byTopic } });
     });
     const topics = {}, qs = {};
     students.forEach(s => {
@@ -128,26 +128,56 @@
     const btn = elc("button","btn ghost","⬇ Звіт для аналізу (без імен)"); btn.style.marginTop = "10px";
     btn.addEventListener("click", () => exportGroup(g));
     wrap.appendChild(btn);
+    const send = elc("button","btn ghost","☁ Відправити звіт у Таблицю"); send.style.cssText = "margin-top:10px;margin-left:8px";
+    send.addEventListener("click", () => sendGroup(g, send));
+    wrap.appendChild(send);
+    wrap.appendChild(cloudBox(g));
     return wrap;
   }
 
   /* Анонімний звіт: тільки коди, відповіді по id завдань. Файл віддається розробнику для аналізу. */
-  function exportGroup(g) {
+  function buildReport(g) {
     const TP = TOPICS();
-    const out = {
+    return {
       kind:"op8-group-report", version:1, generatedAt:new Date().toISOString(),
       topics:Object.entries(g.topics).map(([k,t])=>({ key:k, name:(TP[k]&&TP[k].name)||k, subj:(TP[k]||{}).subj||null, items:t.n, pct:pctOf(t), risk:t.risk })).sort((a,b)=>a.pct-b.pct),
       students:g.students.filter(s=>s.last).map(s=>({
-        code:s.code, attempts:s.attempts, attemptId:s.last.id, at:s.last.at, hard:s.last.hard, elective:s.last.elective, pct:s.last.pct,
+        code:s.code, attempts:s.attempts, attemptId:s.last.id, stage:s.last.stage, upd:s.last.upd, at:s.last.at, hard:s.last.hard, elective:s.last.elective, pct:s.last.pct,
         byTopic:Object.fromEntries(Object.entries(s.last.byTopic).map(([k,b])=>[k,{ got:b.got, max:b.max, n:b.n }])),
-        items:s.last.items.map(i=>({ q:i.q, t:i.t, a:i.a, p:i.p, m:i.m, sec:i.sec }))
+        items:s.last.items.map(i=>({ q:i.q, t:i.t, s:i.s, a:i.a, p:i.p, m:i.m, sec:i.sec }))
       }))
     };
-    const blob = new Blob([JSON.stringify(out,null,1)],{type:"application/json"});
+  }
+  function exportGroup(g) {
+    const blob = new Blob([JSON.stringify(buildReport(g),null,1)],{type:"application/json"});
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
     a.download = "OP8_zvit_hrupy_" + new Date().toISOString().slice(0,10) + ".json";
     document.body.appendChild(a); a.click(); a.remove();
     toast("Звіт без імен збережено", "t-success");
+  }
+  const SEND_ERR = { bad_key:"неправильний ключ", bad_payload:"сервер не прийняв формат звіту", bad_action:"невідома дія", too_big:"звіт завеликий" };
+  async function sendGroup(g, btn) {
+    if (!window.Sync || !Sync.isEnabled()) { toast("Хмару не налаштовано: впишіть адресу й ключ нижче", "t-warn"); return; }
+    btn.disabled = true; const old = btn.textContent; btn.textContent = "Надсилаю…";
+    try {
+      const r = await Sync.pushReport(buildReport(g));
+      if (r && r.ok) toast(`Відправлено: нових спроб ${r.added}, вже були ${r.skipped}`, "t-success");
+      else toast("Не відправлено: " + ((r && (SEND_ERR[r.error] || r.error)) || "невідома помилка"), "t-error");
+    } catch (e) { toast("Немає зв’язку з Таблицею (" + e.message + "). Збережіть файл-звіт і віднесіть його іншим шляхом.", "t-error"); }
+    btn.disabled = false; btn.textContent = old;
+  }
+  function cloudBox(g) {
+    const d = document.createElement("details"); d.className = "nmt-det";
+    d.innerHTML = `<summary><b>☁ Відправка звіту в Google Таблицю</b> ${window.Sync && Sync.isEnabled() ? "· налаштовано" : "· не налаштовано"}</summary>
+      <div class="muted small" style="margin:8px 0">Потрібен інтернет. Відправляються лише коди студентів і відповіді за номерами завдань — без імен. Адреса й ключ зберігаються тільки на цьому комп’ютері.</div>
+      <input class="fld" id="cu" placeholder="Адреса веб-застосунку (https://script.google.com/…)" style="width:100%;margin-bottom:6px">
+      <input class="fld" id="ck" placeholder="Ключ" type="password" autocomplete="off" style="width:100%;margin-bottom:8px">
+      <button class="btn ghost" id="cs">Зберегти налаштування</button> <button class="btn ghost" id="cp">Перевірити зв’язок</button> <button class="btn ghost" id="cx">Вимкнути</button>`;
+    if (window.Sync) d.querySelector("#cu").value = Sync.url() || "";
+    d.querySelector("#cs").onclick = () => { Sync.configure(d.querySelector("#cu").value, d.querySelector("#ck").value || null); d.querySelector("#ck").value = ""; toast("Збережено", "t-success"); render(); };
+    d.querySelector("#cp").onclick = async () => { try { const r = await Sync.ping(); toast(r && r.ok ? "Зв’язок є, ключ підходить" : "Ключ не підійшов або сервер відхилив запит", r && r.ok ? "t-success" : "t-error"); } catch (e) { toast("Немає зв’язку: " + e.message, "t-error"); } };
+    d.querySelector("#cx").onclick = () => { Sync.disable(); toast("Вимкнено", "t-success"); render(); };
+    return d;
   }
 
   function row(p) {
