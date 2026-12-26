@@ -50,11 +50,27 @@
   }
   const attKey = () => "op8nmt.attempts.v1::" + (profile() ? profile().id : "guest");
   function attempts() { try { return JSON.parse(localStorage.getItem(attKey())) || []; } catch (e) { return []; } }
+  /* Унікальний id спроби — за ним імпорт у кабінеті пропускає дублікати. */
+  function attemptId() {
+    if (!st.attId) st.attId = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    return st.attId;
+  }
+  /* Докладний протокол: по кожному завданню — id банку, тема, відповідь учня, правильна відповідь, бал, секунда збереження. */
+  function buildItems() {
+    const out = [];
+    blocks().forEach((bl, b) => bl.forEach(k => st.test[k].forEach((q, i) => {
+      const key = keyOf(k, i), ans = st.saved[key], w = weight(q);
+      out.push({ q: q.id || null, t: q.t || null, s: k, b: b + 1, n: i + 1, ty: typeOf(q),
+        a: ans === undefined ? null : ans, k: q.answer, p: score(q, ans), m: w,
+        sec: st.times && st.times[key] !== undefined ? st.times[key] : null });
+    })));
+    return out;
+  }
   function logAttempt() {
     if (st.logged) return;
     const list = attempts(), res = {};
     Object.keys(st.results).forEach(k => res[k] = st.results[k]);
-    list.push({ at: new Date().toISOString(), name: st.name, hard: !!st.hard, elective: st.elective, results: res });
+    list.push({ id: attemptId(), v: 2, at: new Date().toISOString(), name: st.name, hard: !!st.hard, elective: st.elective, dur: st.dur, results: res, items: buildItems() });
     try { localStorage.setItem(attKey(), JSON.stringify(list.slice(-30))); } catch (e) {}
     st.logged = true; save();
   }
@@ -78,6 +94,12 @@
       h.appendChild(t);
     }
     return h;
+  }
+
+  function handIn() {
+    const pr = profile(), all = attempts(), nm = (pr && pr.name) || (all.length && all[all.length - 1].name) || "";
+    window.toast = m => alert(m);
+    Cabinet.exportProfile(pr ? pr.id : null, nm);
   }
 
   function screenLogin() {
@@ -109,11 +131,7 @@
       const b = el("div", "panel"); b.style.marginTop = "16px";
       b.innerHTML = `<h3 style="margin-top:0">Здати результати викладачу</h3><p class="mut">Збережіть файл і віддайте його викладачу (на флешці). У файлі — ваші спроби цього тренажера.</p><button class="btn" id="hand">📤 Зберегти файл для викладача</button>`;
       c.appendChild(b);
-      b.querySelector("#hand").onclick = () => {
-        const pr = profile(), all = attempts(), nm = (pr && pr.name) || (all.length && all[all.length - 1].name) || "";
-        window.toast = m => alert(m);
-        Cabinet.exportProfile(pr ? pr.id : null, nm);
-      };
+      b.querySelector("#hand").onclick = handIn;
     }
     $app.appendChild(c);
     $app.querySelector("#go").onclick = () => {
@@ -148,7 +166,7 @@
   }
 
   function beginBlock(b) {
-    st.phase = "exam"; st.block = b; st.endsAt = Date.now() + st.dur * 60000;
+    st.phase = "exam"; st.block = b; st.t0 = Date.now(); st.endsAt = Date.now() + st.dur * 60000;
     st.subj = blocks()[b][0]; st.tab = "exam"; save(); screenExam();
   }
 
@@ -256,7 +274,7 @@
       const d = st.drafts[k];
       const empty = d === undefined || d === "" || (Array.isArray(d) && d.every(x => x == null));
       if (empty) { note.style.color = "var(--red)"; note.textContent = "Спершу оберіть або введіть відповідь"; return; }
-      st.saved[k] = d; save();
+      st.saved[k] = d; (st.times = st.times || {})[k] = Math.max(0, Math.round((Date.now() - (st.t0 || Date.now())) / 1000)); save();
       note.style.color = ""; note.textContent = "✓ Відповідь збережено";
       document.querySelector(`.num[data-i="${i}"]`).classList.add("saved");
       const sub = [...document.querySelectorAll(".subtab")].find(x => x.classList.contains("on"));
@@ -357,10 +375,11 @@
       <p>Учасник: <b>${esc(st.name)}</b></p>
       <table class="res"><tr><th>Предмет</th><th>Тестові бали</th><th>Частка</th></tr>${rows}
       <tr><td><b>Разом</b></td><td><b>${tg} з ${tm}</b></td><td><b>${Math.round(100 * tg / tm)} %</b></td></tr></table>
-      <p class="mut">Це тренувальні бали, а не офіційні. Шкалу 100–200 офіційно застосовує УЦОЯО до результатів реального НМТ.</p>
-      <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="rev">Розбір помилок</button><button class="btn ghost" id="again">Пройти ще раз</button></div>
+      <p><b>Збережіть файл і віддайте його викладачу</b> (на флешці) — за ним складають вашу програму підготовки.</p><p class="mut">Це тренувальні бали, а не офіційні. Шкалу 100–200 офіційно застосовує УЦОЯО до результатів реального НМТ.</p>
+      <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="hand">📤 Зберегти файл для викладача</button><button class="btn" id="rev">Розбір помилок</button><button class="btn ghost" id="again">Пройти ще раз</button></div>
       <div id="review"></div></div>`;
     $app.appendChild(c);
+    c.querySelector("#hand").onclick = handIn;
     c.querySelector("#again").onclick = () => { reset(); screenLogin(); };
     c.querySelector("#rev").onclick = () => {
       const box = c.querySelector("#review"); box.innerHTML = "";

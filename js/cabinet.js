@@ -125,7 +125,17 @@
       try {
         localStorage.setItem("op8.progress.v1::" + id, JSON.stringify(obj.progress || {}));
         if (obj.nmtProgress) localStorage.setItem(nmtProgKey(id), JSON.stringify(obj.nmtProgress));
-        if (Array.isArray(obj.nmtAttempts)) localStorage.setItem(nmtAttKey(id), JSON.stringify(obj.nmtAttempts.slice(-30)));
+        if (Array.isArray(obj.nmtAttempts)) {
+          /* зливаємо з наявними спробами за id (старі файли без id — за часом); дублікати пропускаємо */
+          const have = readJSON(nmtAttKey(id), []), seen = new Set(), merged = have.slice();
+          have.forEach(a => { if (a.id) seen.add(a.id); if (a.at) seen.add(a.at); });
+          obj.nmtAttempts.forEach(a => {
+            if (!a || !(a.id || a.at) || (a.id && seen.has(a.id)) || (a.at && seen.has(a.at))) return;
+            if (a.id) seen.add(a.id); if (a.at) seen.add(a.at); merged.push(a);
+          });
+          merged.sort((x, y) => String(x.at).localeCompare(String(y.at)));
+          localStorage.setItem(nmtAttKey(id), JSON.stringify(merged.slice(-30)));
+        }
       } catch(e){}
       saveReg(reg);
       return id;
