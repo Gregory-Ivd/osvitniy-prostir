@@ -3,7 +3,7 @@
  * Приймає лише коди студентів (С-01…) і відповіді за id завдань. Імен у звіті немає.
  *
  * Розгортання (один раз, у акаунті «Освітній простір»):
- *   Таблиця → Розширення → Apps Script → вставити цей файл → Параметри проєкту → Властивості скрипта:
+ *   script.google.com → Новий проєкт → вставити цей файл → Параметри проєкту → Властивості скрипта:
  *   додати KEY = <довгий випадковий рядок>. Потім «Розгорнути» → «Новий варіант розгортання» →
  *   тип «Веб-застосунок», «Виконувати від імені: я», «Доступ: усі». Скопіювати URL веб-застосунку.
  *   URL і KEY вписуються на головному ПК класу в кабінеті викладача (зберігаються лише там, у репозиторій не потрапляють).
@@ -17,6 +17,8 @@ const SHEETS = {
   topics:   { name: 'Теми', head: ['Оновлено', 'Ключ теми', 'Тема', 'Предмет', 'Завдань', '% верно', 'У зоні ризику'] }
 };
 const MAX_BODY = 4 * 1024 * 1024;
+// Таблиця «Звіти тренажера НМТ» в акаунті «Освітній простір» (id не секретний: доступ керується правами Google).
+const SS_ID = '1IsN8NM6D_jgHr22w48_J5fiIiCc3Oa0KpFNPkoBYXbU';
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -42,7 +44,7 @@ function doPost(e) {
 
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const ss = SpreadsheetApp.openById(SS_ID);
       const sa = sheet_(ss, SHEETS.attempts), sr = sheet_(ss, SHEETS.answers), st = sheet_(ss, SHEETS.topics);
       const last = sa.getLastRow();
       const known = {};
