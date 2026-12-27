@@ -62,7 +62,7 @@ jobs:
       - name: Згенерувати іконки й сплеш застосунку
         run: npx @capacitor/assets generate --assetPath appicon --android
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
 
       - name: Прийняти ліцензії та поставити SDK
         run: |
